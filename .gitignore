@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+sune_kayitlari.json
+.env
+.streamlit/secrets.toml
