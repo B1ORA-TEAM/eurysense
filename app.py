@@ -16,6 +16,7 @@ from storage import (
     kayitlari_yukle,
     parsel_gecmisi,
 )
+import tema
 from vision import dogrulama_farki, goruntu_analiz_et
 
 st.set_page_config(
@@ -23,6 +24,7 @@ st.set_page_config(
     page_icon="🌾",
     layout="wide",
 )
+tema.uygula()
 
 DEMO_SENARYOLAR = {
     "Özel Giriş (Manuel)": None,
@@ -120,8 +122,14 @@ if "foto_notu" not in st.session_state:
 if "dogrulama_notu" not in st.session_state:
     st.session_state.dogrulama_notu = "-"
 
-st.title("🌾 EurySense — Buğday–Süne (*Eurygaster integriceps*) Karar Sistemi")
-st.caption("Düşük maliyetli, akıllı telefon uyumlu, fenoloji, iklim ve örnekleme tabanlı karar destek yazılımı")
+tema.hero()
+
+if not st.session_state.get("rehber_gizle"):
+    st.markdown("#### 👩‍🌾 3 adımda nasıl kullanılır?")
+    tema.nasil_kullanilir()
+    if st.button("✅ Anladım, başlayalım"):
+        st.session_state.rehber_gizle = True
+        st.rerun()
 
 with st.sidebar:
     st.header("Kullanım Modu")
@@ -305,22 +313,12 @@ with sekme_karar:
         )
         ort_deger = ornekleme_ortalamasi(float(toplam_birey), int(nokta_sayisi))
 
-        k1, k2 = st.columns(2)
-        k1.metric("Etkileşim Risk Skoru", f"{cikti.risk_skoru} / 100")
-        k2.metric("Nokta Başına Ortalama", f"{ort_deger}")
-
+        fark_degeri = None
         if onceki is not None and isinstance(onceki.get("Risk_Skoru"), int):
-            fark = cikti.risk_skoru - onceki["Risk_Skoru"]
-            st.caption(f"Önceki parsel kaydına göre risk değişimi: **{fark:+d} puan**.")
-
-        if cikti.seviye == "success":
-            st.success(f"**{cikti.baslik}**\n\n{cikti.onerilen_eylem}")
-        elif cikti.seviye == "warning":
-            st.warning(f"**{cikti.baslik}**\n\n{cikti.onerilen_eylem}")
-        elif cikti.seviye == "error":
-            st.error(f"**{cikti.baslik}**\n\n{cikti.onerilen_eylem}")
-        else:
-            st.info(f"**{cikti.baslik}**\n\n{cikti.onerilen_eylem}")
+            fark_degeri = cikti.risk_skoru - onceki["Risk_Skoru"]
+        tema.sonuc_karti(cikti, ort_deger, fark_degeri)
+        if cikti.seviye != "info":
+            tema.katki_cubuklari(cikti.katkilar)
 
         st.caption(cikti.fenoloji_notu)
         st.caption(cikti.guven_notu)
@@ -368,6 +366,7 @@ with sekme_rehber:
 with sekme_kayit:
     st.subheader("Kayıt Geçmişi, Parsel Trendi ve Dışa Aktarma")
     if st.session_state.kayitlar:
+        tema.parsel_panosu(st.session_state.kayitlar)
         parsel_listesi = sorted({str(k.get("Parsel", "Parsel 1")) for k in st.session_state.kayitlar})
         secili_parsel = st.selectbox("Trend grafiği için parsel seç:", parsel_listesi)
         secili_gecmis = parsel_gecmisi(st.session_state.kayitlar, secili_parsel)

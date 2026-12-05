@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 EVRE_HASSASIYETI: dict[str, float] = {
     "Kardeşlenme": 0.85,
@@ -34,6 +34,7 @@ class KararCiktisi:
     esik_notu: str
     guven_notu: str
     gerekceler: list[str]
+    katkilar: dict[str, float] = field(default_factory=dict)
 
 
 def ornekleme_ortalamasi(toplam_birey: float, nokta_sayisi: int) -> float:
@@ -130,6 +131,10 @@ def karar_hesapla(
     yogunluk_puani = min(55.0, ort * 18.0)
     ham_puan = (yogunluk_puani * 0.65 + form_agirlik * 16.0) * evre_katsayi
 
+    kat_yogunluk = yogunluk_puani * 0.65 * evre_katsayi
+    kat_form = ham_puan - kat_yogunluk
+    puan_once_dagilim = ham_puan
+
     gerekceler: list[str] = [
         f"Nokta başına ortalama yoğunluk: {ort} ({toplam_birey:g} birey/belirti / {max(1, nokta_sayisi)} nokta).",
         f"Fenolojik hassasiyet ({evce}): {evre_katsayi:.2f}x | Dönem/belirti ağırlığı ({form}): {form_agirlik:.2f}x.",
@@ -143,6 +148,7 @@ def karar_hesapla(
         gerekceler.append("Yayılım tarla içine doğru yayılmış/genel; parsel genelinde risk artışı dikkate alındı (1.12x).")
 
     ham_puan *= dusman_carpan
+    kat_dagilim = ham_puan - puan_once_dagilim
     if dusman_carpan < 1.0:
         gerekceler.append(f"Doğal düşman etkisi ({dogal_dusman}): risk çarpanı {dusman_carpan:.2f}x ile dengelendi.")
 
@@ -150,6 +156,7 @@ def karar_hesapla(
     ham_puan += iklim_puan
     gerekceler.extend(iklim_notlari)
 
+    puan_once_gorsel = ham_puan
     if sari_soluk_oran is not None and sari_soluk_oran >= 25.0:
         ham_puan += 5.0
         gerekceler.append(f"Görüntü analizinde sarı/soluk alan %{sari_soluk_oran:.1f} (>= %25); doku stresine karşı +5 puan eklendi.")
@@ -157,6 +164,14 @@ def karar_hesapla(
     if agarma_oran is not None and agarma_oran >= 15.0:
         ham_puan += 6.0
         gerekceler.append(f"Görüntü analizinde ağarma/saman tonu %{agarma_oran:.1f} (>= %15); başak/doku değişimine karşı +6 puan eklendi.")
+
+    katkilar = {
+        "Süne yoğunluğu": round(kat_yogunluk, 1),
+        "Süne dönemi / belirti": round(kat_form, 1),
+        "Tarla dağılımı ve doğal denge": round(kat_dagilim, 1),
+        "İklim koşulları": round(iklim_puan, 1),
+        "Fotoğraf analizi": round(ham_puan - puan_once_gorsel, 1),
+    }
 
     if evce == "Hasat Olgunluğu":
         risk_skoru = int(max(5, min(20, round(ham_puan * 0.35))))
@@ -180,6 +195,7 @@ def karar_hesapla(
             esik_notu=esik_notu,
             guven_notu=guven_notu,
             gerekceler=gerekceler,
+            katkilar=katkilar,
         )
 
     if evce == "Kardeşlenme" and ort < 1.0 and risk_skoru < 45:
@@ -192,6 +208,7 @@ def karar_hesapla(
             esik_notu=esik_notu,
             guven_notu=guven_notu,
             gerekceler=gerekceler,
+            katkilar=katkilar,
         )
 
     if risk_skoru < 35:
@@ -204,6 +221,7 @@ def karar_hesapla(
             esik_notu=esik_notu,
             guven_notu=guven_notu,
             gerekceler=gerekceler,
+            katkilar=katkilar,
         )
 
     if risk_skoru < 70:
@@ -216,6 +234,7 @@ def karar_hesapla(
             esik_notu=esik_notu,
             guven_notu=guven_notu,
             gerekceler=gerekceler,
+            katkilar=katkilar,
         )
 
     return KararCiktisi(
@@ -227,4 +246,5 @@ def karar_hesapla(
         esik_notu=esik_notu,
         guven_notu=guven_notu,
         gerekceler=gerekceler,
+        katkilar=katkilar,
     )
