@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from PIL import Image
 import streamlit as st
@@ -25,6 +26,17 @@ st.set_page_config(
     layout="wide",
 )
 tema.uygula()
+
+# Varsayılan: kayıtlar sadece ziyaretçinin kendi oturumunda tutulur (başkası göremez).
+# Kendi bilgisayarında kalıcı dosya kaydı istersen: EURYSENSE_KALICI=1 ortam değişkenini ayarla.
+KALICI = os.environ.get("EURYSENSE_KALICI") == "1"
+
+
+def _kaydet(kayitlar):
+    if KALICI:
+        kayitlari_kaydet(kayitlar)
+
+
 
 DEMO_SENARYOLAR = {
     "Özel Giriş (Manuel)": None,
@@ -112,7 +124,7 @@ ORNEK_GECMIS_KAYITLAR = [
 ]
 
 if "kayitlar" not in st.session_state:
-    st.session_state.kayitlar = kayitlari_yukle()
+    st.session_state.kayitlar = kayitlari_yukle() if KALICI else []
 if "gorsel_analiz" not in st.session_state:
     st.session_state.gorsel_analiz = None
 if "foto_adi" not in st.session_state:
@@ -139,6 +151,7 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("**Kurumsal & Saha Uyumu:** Çiftçi saha gözlemleri ile Tarım ve Orman Bakanlığı il/ilçe müdürlükleri ve ziraat mühendislerinin teknik izleme süreçlerine entegre edilebilir düşük maliyetli altyapı sunar.")
+    st.info("Demo sürümüdür: gerçek tarla verisi girmeden önce kayıtların oturuma özel tutulduğunu unutma.") if not KALICI else None
     st.caption("Not: Kimyasal müdahale kararlarında resmi mücadele talimatları ve ziraat mühendisi görüşü esas alınmalıdır.")
 
 sekme_karar, sekme_foto, sekme_rehber, sekme_kayit = st.tabs([
@@ -351,8 +364,8 @@ with sekme_karar:
             "Dogrulama": st.session_state.dogrulama_notu,
         }
         st.session_state.kayitlar.append(yeni_kayit)
-        kayitlari_kaydet(st.session_state.kayitlar)
-        st.caption("Kayıt `sune_kayitlari.json` dosyasına eklendi.")
+        _kaydet(st.session_state.kayitlar)
+        st.caption("Kayıt eklendi (Kayıtlar sekmesinde görebilirsin)." if not KALICI else "Kayıt `sune_kayitlari.json` dosyasına eklendi.")
 
 with sekme_rehber:
     st.subheader("Tarlada Düşük Maliyetli Örnekleme ve Gözlem Adımları")
@@ -365,6 +378,8 @@ with sekme_rehber:
 
 with sekme_kayit:
     st.subheader("Kayıt Geçmişi, Parsel Trendi ve Dışa Aktarma")
+    if not KALICI:
+        st.caption("🔒 Kayıtlar sadece sana ait bu oturumda tutulur, başka kimse göremez. Sayfayı kapatınca silinir; saklamak için CSV olarak indir.")
     if st.session_state.kayitlar:
         tema.parsel_panosu(st.session_state.kayitlar)
         parsel_listesi = sorted({str(k.get("Parsel", "Parsel 1")) for k in st.session_state.kayitlar})
@@ -392,7 +407,7 @@ with sekme_kayit:
             if st.button("Seçili Kaydı Sil"):
                 sil_indeks = int(silinecek_secim.split("|")[0].replace("#", "").strip())
                 st.session_state.kayitlar = kayit_sil(st.session_state.kayitlar, sil_indeks)
-                kayitlari_kaydet(st.session_state.kayitlar)
+                _kaydet(st.session_state.kayitlar)
                 st.rerun()
 
         st.download_button(
@@ -405,11 +420,11 @@ with sekme_kayit:
 
         if st.button("Tüm Kayıtları Temizle"):
             st.session_state.kayitlar = []
-            kayitlari_kaydet([])
+            _kaydet([])
             st.rerun()
     else:
         st.info("Henüz kaydedilmiş tarla kontrolü bulunmuyor.")
         if st.button("Örnek Parsel Geçmişi Yükle (Demo/Test)"):
             st.session_state.kayitlar = list(ORNEK_GECMIS_KAYITLAR)
-            kayitlari_kaydet(st.session_state.kayitlar)
+            _kaydet(st.session_state.kayitlar)
             st.rerun()

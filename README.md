@@ -38,7 +38,7 @@ python -m streamlit run app.py
 2. **Create app** → bu repoyu seç → **Main file path:** `app.py` → **Deploy**.
 3. Python sürümü sorulursa 3.11 seç.
 
-Not: Ücretsiz sunucuda `sune_kayitlari.json` kalıcı değildir, uygulama yeniden başlayınca kayıtlar silinebilir.
+Kayıtlar varsayılan olarak ziyaretçinin kendi oturumunda tutulur, başka kullanıcılar göremez; sayfa kapanınca silinir (CSV olarak indirilebilir). Kendi bilgisayarında kalıcı dosya kaydı için `EURYSENSE_KALICI=1` ortam değişkenini ayarla.
 
 ## Sorumluluk Notu
 
