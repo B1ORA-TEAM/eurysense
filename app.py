@@ -151,7 +151,8 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("**Kurumsal & Saha Uyumu:** Çiftçi saha gözlemleri ile Tarım ve Orman Bakanlığı il/ilçe müdürlükleri ve ziraat mühendislerinin teknik izleme süreçlerine entegre edilebilir düşük maliyetli altyapı sunar.")
-    st.info("Demo sürümüdür: gerçek tarla verisi girmeden önce kayıtların oturuma özel tutulduğunu unutma.") if not KALICI else None
+    if not KALICI:
+        st.info("Demo sürümüdür: kayıtlar sadece bu oturumda tutulur, sayfayı kapatınca silinir.")
     st.caption("Not: Kimyasal müdahale kararlarında resmi mücadele talimatları ve ziraat mühendisi görüşü esas alınmalıdır.")
 
 sekme_karar, sekme_foto, sekme_rehber, sekme_kayit = st.tabs([
